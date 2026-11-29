@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- Plays every music theme, ambience and sound effect and measures the output level (RMS). -->
+<html><body><pre id="log"></pre>
+<script>
+const L = []; const log = m => { L.push(m); document.getElementById('log').textContent = L.join('\n'); };
+window.addEventListener('error', e => log('JSERR ' + e.message));
+let AN = null;
+const Orig = window.AudioContext;
+window.AudioContext = class extends Orig {
+  constructor() { super(); AN = this.createAnalyser(); AN.fftSize = 2048; AN.connect(super.destination); }
+  get destination() { return AN; }
+};
+function level() { const d = new Float32Array(AN.fftSize); AN.getFloatTimeDomainData(d); let s = 0; for (const v of d) s += v * v; return Math.sqrt(s / d.length); }
+</script>
+<script src="../audio.js"></script>
+<script>
+const T = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  SND.init(); await T(300);
+  for (const th of ['castle', 'village', 'forest', 'moon', 'river', 'mountain', 'tower', 'dawn']) {
+    SND.ambience([]); SND.theme(th); await T(2600); let mx = 0; for (let i = 0; i < 10; i++) { mx = Math.max(mx, level()); await T(100); }
+    log(`theme ${th.padEnd(9)} peak RMS ${mx.toFixed(4)} ${mx > .005 ? 'OK' : 'SILENT?'}`);
+  }
+  SND.theme(null); await T(2000);
+  for (const a of [['water'], ['wind'], ['gale'], ['fire'], ['murmur'], ['birds'], ['crickets'], ['stream']]) {
+    SND.ambience(a); await T(2500); let mx = 0; for (let i = 0; i < 15; i++) { mx = Math.max(mx, level()); await T(100); }
+    log(`ambience ${a[0].padEnd(9)} peak RMS ${mx.toFixed(4)} ${mx > .002 ? 'OK' : 'quiet'}`);
+  }
+  SND.ambience([]); await T(2000);
+  for (const k of ['tap', 'get', 'chime', 'page', 'block', 'hurt', 'hit', 'warn', 'clank', 'door', 'whoosh', 'flare', 'win', 'fail']) {
+    SND.sfx(k); let mx = 0; for (let i = 0; i < 6; i++) { await T(40); mx = Math.max(mx, level()); }
+    log(`sfx ${k.padEnd(7)} peak ${mx.toFixed(4)} ${mx > .002 ? 'OK' : 'SILENT?'}`); await T(400);
+  }
+  SND.blip(300); await T(30); log('blip ' + level().toFixed(4));
+  log('DONE');
+})();
+</script></body></html>

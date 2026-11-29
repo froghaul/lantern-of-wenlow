@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- Developer screenshot page: dev/shot.html?scene=village&talk=hild  (loads a mid-game save, optionally opens a conversation or the prologue) -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../style.css"></head><body>
+<div id="game"><div id="stage"><div id="scene"></div><div id="sceneBg"></div><div id="grain"></div><div id="catcher" hidden></div>
+<div id="hud"><div id="place"></div><div class="hbtns"><span id="coinsBox">🪙 <b id="coins">0</b></span><button id="journalBtn">📖</button><button id="mapBtn">🗺️</button><button id="menuBtn">☰</button></div></div>
+<div id="selBadge" hidden></div><div id="label"></div><div id="card"></div></div>
+<div id="dlg" class="empty"><div id="portrait"></div><div id="dbody"><div id="dname"></div><div id="dtext"></div><div id="dopts"></div></div><div id="dmore" hidden>▼</div></div><div id="bag"></div></div>
+<div id="overlay" hidden></div><div id="cine" hidden><div id="cineArt"></div><div id="cineCap"></div><div id="cineMore" hidden>▼</div><button id="skipBtn" hidden>Skip ▸▸</button></div>
+<div id="fade" class="on"></div><div id="flash"></div><div id="toast"></div>
+<script>
+const Q = new URLSearchParams(location.search);
+localStorage.setItem('wenlow-save-v2', JSON.stringify({ scene: Q.get('scene') || 'village', inv: ['shield', 'rope', 'bread'], coins: 2, score: 20, f: { quest: 1, readVerse: 1, shield: 1 }, scored: {}, sel: null, pages: [0], visited: ['hall', 'courtyard', 'crossroads', 'village', Q.get('scene') || 'village'] }));
+window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 16);
+</script>
+<script src="../art.js"></script><script src="../knight.js"></script><script src="../audio.js"></script><script src="../game.js"></script>
+<script>
+addEventListener('load', () => setTimeout(async () => {
+  if (Q.get('pro')) { const n = +Q.get('pro'); document.getElementById('t-new').click(); for (let i = 0; i < n; i++) { await new Promise(r => setTimeout(r, 900)); advance(); await new Promise(r => setTimeout(r, 300)); advance(); } return; }
+  document.getElementById('t-cont').click();
+  await new Promise(r => setTimeout(r, 600));
+  const t = Q.get('talk');
+  if (t === 'hild') hildTalk();
+  if (t === 'maud') { K.x = 230; K.y = 228; drawKnight(); speak('maud', '"The older knights rode out to hunt the Grey Warden. Not one of them has come back." She grips your hands. "You\'re all we have left."'); }
+  if (t === 'journal') journal();
+  if (t === 'map') openMap();
+  if (t === 'page') readPage(3, true);
+  if (t === 'fight') fight('warden');
+  if (t === 'item') gain('flask');
+}, 300));
+</script></body></html>

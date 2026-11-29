@@ -1,0 +1,80 @@
+<!doctype html>
+<!-- Automated play-through: plays the whole of Chapter One on the best path and logs each step.
+     Run headless:  google-chrome --headless=new --allow-file-access-from-files --virtual-time-budget=3000000 --dump-dom dev/playtest.html -->
+<html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="../style.css"></head><body>
+<div id="game"><div id="stage"><div id="scene"></div><div id="sceneBg"></div><div id="grain"></div><div id="catcher" hidden></div>
+<div id="hud"><div id="place"></div><div class="hbtns"><span id="coinsBox">🪙 <b id="coins">0</b></span><button id="journalBtn">📖</button><button id="mapBtn">🗺️</button><button id="menuBtn">☰</button></div></div>
+<div id="selBadge" hidden></div><div id="label"></div><div id="card"></div></div>
+<div id="dlg" class="empty"><div id="portrait"></div><div id="dbody"><div id="dname"></div><div id="dtext"></div><div id="dopts"></div></div><div id="dmore" hidden>▼</div></div><div id="bag"></div></div>
+<div id="overlay" hidden></div><div id="cine" hidden><div id="cineArt"></div><div id="cineCap"></div><div id="cineMore" hidden>▼</div><button id="skipBtn" hidden>Skip ▸▸</button></div>
+<div id="fade" class="on"></div><div id="flash"></div><div id="toast"></div>
+<pre id="log" style="position:fixed;inset:0;z-index:99;background:#fff;color:#000;margin:0;overflow:auto;display:none"></pre>
+<script>
+localStorage.clear(); window.WENLOW_FAST = true;
+window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 16); window.cancelAnimationFrame = id => clearTimeout(id);
+const L = []; const log = m => { L.push(m); document.getElementById('log').textContent = L.join('\n'); };
+window.addEventListener('error', e => log('JSERR ' + e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
+window.addEventListener('unhandledrejection', e => log('REJECT ' + (e.reason && e.reason.message || e.reason)));
+</script>
+<script src="../art.js"></script><script src="../knight.js"></script><script src="../audio.js"></script><script src="../game.js"></script>
+<script>
+const T = ms => new Promise(r => setTimeout(r, ms));
+const Qa = [];
+async function settle() {
+  let idle = 0, guard = 0;
+  while (idle < 10) {
+    if (++guard > 20000) throw new Error('settle timeout in ' + S.scene);
+    await T(25); let acted = false;
+    if (F) { if (F.phase === 'tele' && F.guard !== F.atk) setGuard(F.atk); if (F.phase === 'open') strike(); idle = 0; continue; }
+    const bs = [...document.querySelectorAll('#dopts button')];
+    if (bs.length) {
+      const want = Qa.shift();
+      if (want === undefined) throw new Error('unexpected choice: ' + bs.map(b => b.textContent).join(' | '));
+      const b = bs.find(b => b.textContent.includes(want));
+      if (!b) throw new Error('no option "' + want + '" in: ' + bs.map(b => b.textContent).join(' | '));
+      b.click(); acted = true;
+    } else if (D.next || D.typing) { advance(); acted = true; }
+    else { const ov = document.getElementById('overlay'); if (!ov.hidden && ov.onclick) { ov.onclick(); acted = true; } }
+    if (K.moving || K.path.length || travelling) acted = true;
+    idle = acted ? 0 : idle + 1;
+  }
+}
+function HS(n) { const h = sceneHot().find(h => h.name.startsWith(n)); if (!h) throw new Error('no hotspot "' + n + '" in ' + S.scene + ' (have: ' + sceneHot().map(h => h.name).join(', ') + ')'); return h; }
+async function tap(n, ...answers) { Qa.push(...answers); S.sel = null; tapHot(HS(n)); await settle(); if (Qa.length) throw new Error('unused answers ' + Qa.splice(0).join(',') + ' after ' + n); }
+async function use(it, n, ...answers) { if (!has(it)) throw new Error('missing item ' + it + ' in ' + S.scene); Qa.push(...answers); S.sel = it; tapHot(HS(n)); await settle(); }
+const text = () => document.getElementById('dtext').innerText.replace(/\s+/g, ' ').slice(0, 90);
+const where = () => `[${S.scene}] coins=${S.coins} score=${S.score} pages=${S.pages.length} inv=${S.inv.join(',')}`;
+function expect(cond, msg) { if (!cond) throw new Error('EXPECT FAILED: ' + msg + ' ' + where()); log('  ok: ' + msg); }
+
+(async () => { try {
+  await T(200);
+  Qa.push('Me? I was only');
+  document.getElementById('t-new').click(); await settle();
+  expect(S.f.quest, 'opening with the other reply');
+  await tap('Door to the courtyard'); await tap('Main gate');
+  await tap('The Darkwood');
+  // lose deliberately: never guard
+  tapHot(HS('Grey wolf'));
+  let n = 0, ob = []; while (!(ob = [...document.querySelectorAll('#dopts button')]).length && n++ < 400) await T(25);
+  ob.find(b => b.textContent.includes('Draw')).click();
+  n = 0; while (!F && n++ < 400) await T(25);
+  while (F) await T(50);
+  let bs = []; n = 0; while (!(bs = [...document.querySelectorAll('#dopts button')]).length && n++ < 400) await T(25);
+  expect(bs.some(b => b.textContent.includes('Retreat')), 'losing a fight offers retry or retreat');
+  Qa.shift(); Qa.push('Retreat'); await settle();
+  expect(S.scene === 'crossroads' && !S.f.wolfGone, 'retreated to the crossroads');
+  await tap('The Darkwood');
+  await tap('Grey wolf', 'Draw your sword'); expect(S.f.wolfGone && S.scored.wolf === 5, 'beat the wolf with the sword');
+  await tap('Path deeper'); expect(S.scene === 'moonpool', 'moon pool reached without reading the verse');
+  await tap('Path back'); await tap('Path back to the crossroads');
+  await tap('Crag Road');
+  await tap('Masked bandit', 'Draw your sword', 'Drive him off'); expect(S.f.bandit === 'driven' && !S.f.spared, 'drove the bandit off');
+  await tap('Cave mouth');
+  await tap('Brother Ivo', 'To protect'); expect(has('flint') && !S.scored.ivoMercy, 'flint without the mercy bonus');
+  journal(); await T(30); const j = document.getElementById('overlay').innerText; closeOverlay();
+  expect(/Keeper/.test(j), 'journal still points to the verse: ' + j.split('\n')[1]);
+  menu(); await T(30); document.getElementById('m-help').click(); await T(30); closeOverlay();
+  log('PASS');
+} catch (e) { log('ERROR ' + e.message); log('  last text: ' + text()); }
+document.getElementById('log').style.display = 'block'; document.title = 'DONE'; })();
+</script></body></html>

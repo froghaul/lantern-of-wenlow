@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>The Lantern of Wenlow</title>
-<meta name="description" content="An original old-school quest adventure. Relight the Lantern of Dawn and wake the sleeping King.">
-<meta name="theme-color" content="#1b1410">
+<meta name="description" content="An original old-school quest adventure. Relight the Lantern of Dawn and wake the sleeping King. The Wenlow Chronicles, Chapter One.">
+<meta name="theme-color" content="#0b0a10">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -13,19 +13,30 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="app">
-  <header>
-    <span id="title">The Lantern of Wenlow</span>
-    <span id="stats"><span title="Silver pennies">🪙 <b id="coins">0</b></span><span title="Score">★ <b id="score">0</b></span></span>
-    <button id="menuBtn" aria-label="Menu">☰</button>
-  </header>
-  <div id="stage"><div id="scene"></div><div id="sceneName"></div></div>
-  <div id="text"></div>
-  <div id="inv"></div>
+<div id="game">
+  <div id="stage">
+    <div id="scene"></div><div id="sceneBg"></div>
+    <div id="grain"></div>
+    <div id="catcher" hidden></div>
+    <div id="hud">
+      <div id="place"></div>
+      <div class="hbtns"><span id="coinsBox" title="Silver pennies">🪙 <b id="coins">0</b></span><button id="journalBtn" aria-label="Journal">📖</button><button id="mapBtn" aria-label="Map">🗺️</button><button id="menuBtn" aria-label="Menu">☰</button></div>
+    </div>
+    <div id="selBadge" hidden></div>
+    <div id="label"></div>
+    <div id="card"></div>
+  </div>
+  <div id="dlg" class="empty"><div id="portrait"></div><div id="dbody"><div id="dname"></div><div id="dtext"></div><div id="dopts"></div></div><div id="dmore" hidden>▼</div></div>
+  <div id="bag"></div>
 </div>
 <div id="overlay" hidden></div>
+<div id="cine" hidden><div id="cineArt"></div><div id="cineCap"></div><div id="cineMore" hidden>▼</div><button id="skipBtn" hidden>Skip ▸▸</button></div>
+<div id="fade" class="on"></div>
+<div id="flash"></div>
+<div id="toast"></div>
 <script src="art.js"></script>
 <script src="knight.js"></script>
+<script src="audio.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

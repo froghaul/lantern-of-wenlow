@@ -44,11 +44,11 @@ const WALK = {
 
 // Where the knight stands to use each hotspot, keyed "scene:hotspot name". Values may be functions.
 const STAND = {
-  'hall:King Aldren': [214, 222], 'hall:Maud the Steward': [284, 226], 'hall:Shield on the wall': [108, 220], 'hall:Banners': [200, 222], 'hall:Door to the courtyard': [44, 216],
-  'courtyard:Brannoc the Smith': [136, 222], 'courtyard:Forge': [40, 236], 'courtyard:Main gate': [200, 184], 'courtyard:Door to the Great Hall': [352, 196], 'courtyard:Hay': [240, 210],
+  'hall:King Aldren': [214, 222], 'hall:Book of Keepers': [100, 220], 'hall:Maud the Steward': [284, 226], 'hall:Shield on the wall': [108, 220], 'hall:Banners': [200, 222], 'hall:Door to the courtyard': [44, 216],
+  'courtyard:Brannoc the Smith': [136, 222], 'courtyard:Forge': [40, 236], 'courtyard:Main gate': [200, 184], 'courtyard:Door to the Great Hall': [352, 196], 'courtyard:Hay': [240, 210], 'courtyard:Ginger cat': [246, 206],
   'crossroads:Signpost': [222, 178], 'crossroads:Crag Road (north)': [200, 153], 'crossroads:Ashby village (east)': [392, 172], 'crossroads:The Darkwood (west)': [10, 178], 'crossroads:Road to the ford (south)': [212, 246], 'crossroads:Castle Wenlow': [392, 168], 'crossroads:The Grey Tower': [14, 176],
   'village:The Bent Nail tavern': [315, 200], 'village:Tavern sign': [345, 204], 'village:Fountain': [258, 218], 'village:Odo the beggar': [152, 222], 'village:Road back to the crossroads': [18, 236],
-  'tavern:Hild': [212, 206], 'tavern:Hearth': [104, 214], 'tavern:Barrels': [300, 226], 'tavern:Door': [374, 204],
+  'tavern:Hild': [212, 206], 'tavern:Hearth': [104, 214], 'tavern:Notice board': [314, 204], 'tavern:Dozing farmer': [326, 216], 'tavern:Door': [374, 204],
   'darkwood:Grey wolf': [140, 232], 'darkwood:Path deeper into the wood': () => S.f.wolfGone ? [200, 146] : [200, 230], 'darkwood:Path back to the crossroads': [16, 234],
   'moonpool:The Moon Pool': [200, 212], 'moonpool:The moon': [300, 206], 'moonpool:Path back': [16, 232],
   'river:Reeds': [80, 216], 'river:Wat the ferryman': [236, 218], 'river:Ferry boat': [326, 206], 'river:Cottage across the river': [214, 190], 'river:Road back to the crossroads': [200, 244],
@@ -150,7 +150,7 @@ function walkTo(target, done) {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     const tgt = K.path[0]; if (!tgt) { finishWalk(); return; }
     const dx = tgt[0] - K.x, dy = tgt[1] - K.y, d = Math.hypot(dx, dy);
-    const speed = 95 * depthScale(K.y);
+    const speed = 135 * depthScale(K.y);
     if (Math.abs(dx) > .5) K.face = dx > 0 ? 1 : -1;
     if (d <= speed * dt) { K.x = tgt[0]; K.y = tgt[1]; K.path.shift(); }
     else { K.x += dx / d * speed * dt; K.y += dy / d * speed * dt; }
