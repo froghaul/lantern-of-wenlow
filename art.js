@@ -221,7 +221,7 @@ ART.crossroads = (f) => {
   s += hills(100, '#7d9a62', 8, 3, .7);
   s += r(52, 38, 16, 50, '#6b6f78') + p('M48,40 L60,22 L72,40Z', '#4d5058') + r(57, 52, 4, 8, f.lit ? '#ffd36b' : '#20232a');
   if (f.lit) s += glow(60, 30, 26, '#fff3a0', .4, .6);
-  s += mist(62, 5, 4, '#e8ecf2', f.warden ? .2 : .5);
+  for (const [mx, my, mw] of [[60, 78, 34], [48, 86, 26], [74, 70, 22], [60, 62, 18]]) s += `<g>${anT('translate', `0 0;${6 + mw / 4} 0;0 0`, (9 + mw / 3).toFixed(1))}${el(mx, my, mw, 5, '#e8ecf2', `opacity="${f.warden ? .2 : .55}"`)}</g>`;
   s += r(352, 70, 34, 26, '#9a948a') + r(348, 58, 10, 38, '#9a948a') + r(380, 58, 10, 38, '#9a948a') + crenels(348, 58, 42, '#9a948a', 8) + `<g>${anT('skewX', '0;8;0;-6;0', 3)}${p('M353,48 L353,40 L362,44Z', '#8a1f24')}</g>` + ln(353, 48, 353, 58, '#333', 1);
   s += hills(120, '#6c9150', 10, 7);
   for (let i = 0; i < 9; i++) s += pine(5 + i * 11, 190 - (i % 3) * 6, .9 + (i % 2) * .3, i % 2 ? '#1f3d26' : '#2a4f2f');
@@ -265,6 +265,7 @@ ART.tavern = (f) => {
   // notice board with page
   s += r(290, 50, 48, 40, '#7a5230') + r(293, 53, 42, 34, '#a07a4a') + r(297, 57, 14, 12, '#efe4c4') + r(314, 60, 16, 10, '#efe4c4') + ln(299, 61, 309, 61, '#8a6a3a', .6) + ln(299, 64, 307, 64, '#8a6a3a', .6);
   if (!f.page4) s += parchment(318, 78, 1.1);
+  s += r(354, 100, 40, 90, '#2a1a0e') + r(358, 104, 32, 86, '#5b3b20');
   // dozing patron
   s += r(330, 180, 50, 6, '#6b4426') + r(334, 186, 4, 20, '#4a2e18') + r(372, 186, 4, 20, '#4a2e18');
   s += person(355, 214, { tunic: '#5a6a3a', hair: '#7a5a3a', closed: true, s: .95 }) + `<text x="364" y="150" font-size="8" fill="#f3e6c8" font-family="serif" opacity="0">z${an('opacity', '0;.9;0', 3)}${an('y', '150;132', 3)}</text>`;
@@ -272,7 +273,6 @@ ART.tavern = (f) => {
   s += r(120, 140, 200, 45, '#6b4426') + r(115, 136, 210, 8, '#8a5a32') + r(120, 144, 200, 3, '#00000040');
   s += r(150, 124, 10, 12, '#c8b58c') + r(260, 126, 18, 10, '#d6c49a') + smoke(269, 122, 2, '#eee');
   for (const bx of [330]) s += '';
-  s += r(354, 100, 40, 90, '#2a1a0e') + r(358, 104, 32, 86, '#5b3b20');
   s += shade(0, 0, W, H, .0);
   return s;
 };
@@ -343,7 +343,7 @@ ART.spinner = (f) => {
 
 ART.mountain = (f) => {
   let s = sky('mts', '#8ab4e0', '#eef2f6') + cloud(60, 50, 1, '#fff', .8, 80) + cloud(250, 25, 1.4, '#fff', .7, 60);
-  s += `<g>${anT('rotate', '0 260 50;360 260 50', 20)}${p('M290,50 q-6,-4 -12,0 q-6,-4 -12,0', 'none', 'stroke="#333" stroke-width="1.4"')}</g>`;
+  s += `<g><animateMotion path="M226,50 a34,12 0 1,1 68,0 a34,12 0 1,1 -68,0" dur="20s" repeatCount="indefinite"/><g>${anT('scale', '1 1;1 -.5;1 1', .5)}<path d="M-6,0 q3,-4 6,0 q3,-4 6,0" fill="none" stroke="#333" stroke-width="1.4"/></g></g>`;
   s += p('M0,140 L70,40 L120,90 L190,10 L260,80 L320,30 L400,120 L400,250 L0,250Z', '#8d8f98') + p('M190,10 L260,80 L320,30 L330,140 L190,140Z', '#000', 'opacity=".07"');
   s += p('M190,10 L172,36 L190,30 L204,40Z', '#fff') + p('M320,30 L306,50 L322,44 L334,52Z', '#fff') + p('M70,40 L60,56 L72,52 L80,58Z', '#fff');
   s += p('M0,170 L120,120 L260,110 L400,150 L400,250 L0,250Z', '#77787f');
@@ -373,7 +373,7 @@ ART.tower = (f) => {
   s += hills(170, '#5d6b52', 8, 50);
   s += bricks('tb', '#7a7d86', '#62656e', 20, 10) + r(150, 20, 100, 190, 'url(#tb)') + crenels(146, 20, 108, '#7a7d86', 12) + shade(150, 20, 30, 190, .3, 'up');
   s += r(192, 60, 10, 18, '#1a1c22') + r(192, 110, 10, 18, '#1a1c22');
-  for (let i = 0; i < 3; i++) s += `<g>${anT('rotate', `0 200 10;${i % 2 ? -360 : 360} 200 10`, 12 + i * 3)}${p(`M${230 + i * 12},10 q-3,-3 -6,0 q-3,-3 -6,0`, 'none', 'stroke="#222" stroke-width="1.2"')}</g>`;
+  for (let i = 0; i < 3; i++) s += `<g><animateMotion path="M${170 - i * 6},${14 + i * 4} a${30 + i * 6},8 0 1,${i % 2} ${60 + i * 12},0 a${30 + i * 6},8 0 1,${i % 2} -${60 + i * 12},0" dur="${12 + i * 3}s" repeatCount="indefinite"/><g>${anT('scale', '1 1;1 -.5;1 1', .45)}<path d="M-4,0 q2,-3 4,0 q2,-3 4,0" fill="none" stroke="#222" stroke-width="1.2"/></g></g>`;
   s += p('M180,210 L180,160 Q200,140 220,160 L220,210Z', f.warden ? '#1a1c22' : '#3a2a1c');
   s += mist(195, 7, 55, '#e8ecf2', f.warden ? .2 : .5);
   if (!f.warden) s += `<g id="warden">${person(200, 222, { robe: true, tunic: '#4a4c55', cloak: '#33353d', hood: '#2a2c33', hidden: true, sword: true, s: 1.3 })}</g>`;
@@ -406,8 +406,16 @@ const PRO = {
     for (const fx of [80, 130, 270, 320]) s += el(fx, 158, 10, 4, '#c8a060') + c(fx - 3, 154, 3, '#d04030') + c(fx + 4, 155, 3, '#e0a020');
     for (const cx of [105, 295]) s += r(cx - 2, 138, 4, 20, '#eee5cc') + flame(cx, 138, .35) + glow(cx, 134, 24, '#ffd56b', .15, .25);
     s += r(184, 100, 32, 60, '#6b2a2a') + p('M184,100 L200,88 L216,100Z', '#6b2a2a');
-    s += `<g>${anT1('rotate', '0 200 160;0 200 160;24 200 160', 3.5, 'keyTimes="0;.4;1"')}${person(200, 160, { robe: true, tunic: '#5a2a7a', beard: '#eee', hair: '#ddd', crown: true, s: 1.05, still: true })}</g>`;
-    s += person(90, 232, { robe: true, tunic: '#365b4a', scarf: '#efe8d8', s: 1.1, flip: false }) + person(320, 232, { tunic: '#7a4a2a', hair: '#2b1d12', beard: '#2b1d12', s: 1.1, flip: true });
+    // The King sways, then topples sideways across the table; his crown tumbles to the floor; courtiers rush in.
+    const KT = 'keyTimes="0;.3;.42;.62;.7;1"', SPL = 'calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1;.6 0 1 .5;.2 0 .4 1;.4 0 .6 1"';
+    s += `<g>${anT1('rotate', '0 200 160;0 200 160;-7 200 160;86 200 160;80 200 160;80 200 160', 4.2, `${KT} ${SPL}`)}${person(200, 160, { robe: true, tunic: '#5a2a7a', beard: '#eee', hair: '#ddd', s: 1.05, still: true })}</g>`;
+    // goblet knocked over as he falls
+    s += `<g transform="translate(236 160)"><g>${anT1('rotate', '0 0 0;0 0 0;0 0 0;95 4 0;90 4 0;90 4 0', 4.2, KT)}${p('M-3,-12 L3,-12 L2,-5 L.6,-4 L.6,-1 L3,0 L-3,0 L-.6,-1 L-.6,-4 L-2,-5Z', '#d9b44a')}</g></g>`;
+    // the crown: rides the fall, then drops and rolls along the floor
+    s += `<g>${anT1('translate', '200 88;200 88;197 88;270 150;292 236;326 238', 4.2, 'keyTimes="0;.3;.42;.62;.78;1"')}<g>${anT1('rotate', '0;0;-6;86;200;420', 4.2, 'keyTimes="0;.3;.42;.62;.78;1"')}${p('M-7.4,4 L-6.3,-3.4 L-3.2,1.8 L0,-5.6 L3.2,1.8 L6.3,-3.4 L7.4,4Z', '#e8c040', 'stroke="#a8801a" stroke-width=".6"')}${c(0, 1, 1.2, '#c0392b')}</g></g>`;
+    // courtiers rush toward him after he falls
+    s += `<g>${anT1('translate', '0 0;0 0;0 0;0 0;34 -4;46 -6', 4.2, KT)}${person(90, 232, { robe: true, tunic: '#365b4a', scarf: '#efe8d8', s: 1.1 })}</g>`;
+    s += `<g>${anT1('translate', '0 0;0 0;0 0;0 0;-26 -4;-38 -6', 4.2, KT)}${person(320, 232, { tunic: '#7a4a2a', hair: '#2b1d12', beard: '#2b1d12', s: 1.1, flip: true })}</g>`;
     s += `<rect width="400" height="250" fill="#000" opacity=".25"/>`;
     return s;
   },

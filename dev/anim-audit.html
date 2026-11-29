@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- Animation audit: every scene frozen at several moments, side by side. dev/anim-audit.html?g=0 (groups 0..2) -->
+<html><body style="margin:0;background:#222;color:#ddd;font:12px sans-serif">
+<div id="grid" style="display:grid;grid-template-columns:110px repeat(5,300px);gap:3px;align-items:center"></div>
+<script src="../art.js"></script><script src="../knight.js"></script>
+<script>
+var S = { f: {}, inv: [], scene: '' }; function has() { return false; }
+const TIMES = [0.2, 1.2, 2.2, 3.0, 5.0];
+const ALL = [
+  ['PRO lantern', () => PRO.lantern()], ['PRO arrives', () => PRO.arrives()], ['PRO snuffed', () => PRO.snuffed()], ['PRO feast', () => PRO.feast()], ['PRO wren', () => PRO.wren()], ['title', () => titleArt()],
+  ['hall', () => ART.hall({})], ['hall ending', () => ART.hall({ ending: 1, shield: 1, readVerse: 1 })], ['courtyard', () => ART.courtyard({})], ['courtyard cat moved', () => ART.courtyard({ cat: 1 })],
+  ['crossroads', () => ART.crossroads({})], ['crossroads lit', () => ART.crossroads({ lit: 1, warden: 1 })], ['village', () => ART.village({})], ['tavern', () => ART.tavern({})],
+  ['darkwood', () => ART.darkwood({})], ['moonpool lady', () => ART.moonpool({ ladyUp: 1 })], ['river', () => ART.river({})], ['spinner wick', () => ART.spinner({ wick: 1 })],
+  ['mountain', () => ART.mountain({})], ['hermit', () => ART.hermit({})], ['tower', () => ART.tower({})], ['towertop', () => ART.towertop({})], ['towertop lit', () => ART.towertop({ lit: 1 })],
+  ['duel wolf', () => duelBackdrop('wolf') + FOE_ART.wolf()], ['duel warden', () => duelBackdrop('warden') + FOE_ART.warden()], ['map', () => mapArt(['courtyard', 'crossroads', 'village'], 'village')],
+];
+const g = +(new URLSearchParams(location.search).get('g') || 0), per = 9;
+const grid = document.getElementById('grid');
+for (const [name, fn] of ALL.slice(g * per, g * per + per)) {
+  grid.insertAdjacentHTML('beforeend', `<div>${name}</div>`);
+  for (const t of TIMES) {
+    const d = document.createElement('div');
+    d.innerHTML = `<svg width="300" height="188" viewBox="0 0 400 250">${fn()}</svg><div style="position:relative;top:-16px;left:4px;height:0;color:#ff0">${t}s</div>`;
+    grid.appendChild(d);
+    const svg = d.querySelector('svg'); svg.pauseAnimations(); svg.setCurrentTime(t);
+  }
+}
+</script></body></html>

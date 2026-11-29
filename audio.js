@@ -232,6 +232,7 @@ const SND = (() => {
       case 'whoosh': hiss(1.2, .12, 500); tone(90, 1.4, 'sawtooth', .04, -40); break;
       case 'flare': hiss(.5, .08, 2500); tone(523, .4, 'sine', .06); tone(784, .6, 'sine', .05, 0, .15); tone(1046, 1.2, 'sine', .05, 0, .3); break;
       case 'win': [523, 659, 784, 1046].forEach((n, i) => tone(n, .3, 'triangle', .07, 0, i * .13)); break;
+      case 'thud': tone(70, .45, 'sine', .18, -30); hiss(.25, .08, 300); tone(1600, .5, 'triangle', .02, -400, .25); break;
       case 'fail': tone(300, .2, 'triangle', .05, -80); tone(220, .35, 'triangle', .05, -60, .18); break;
     }
   }

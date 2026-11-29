@@ -19,6 +19,7 @@ while (Date.now() - t0 < limit) {
   const r = await send('Runtime.evaluate', { expression: "document.getElementById('log') ? document.getElementById('log').textContent : ''", returnByValue: true });
   out = r && r.result ? r.result.value : '';
   if (/DONE|PASS|ERROR/.test(out)) break;
+  if (process.env.DBG && Date.now() - t0 > 12000) { const r2 = await send('Runtime.evaluate', { expression: "(document.getElementById('cine').hidden) + ' | ' + document.body.innerText.slice(0,300)", returnByValue: true }); out = 'DEBUG: ' + r2.result.value; break; }
 }
 console.log(out);
 ws.close(); chrome.kill();

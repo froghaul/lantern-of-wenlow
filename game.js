@@ -697,7 +697,7 @@ async function prologue() {
     { art: PRO.lantern, theme: 'epic', text: 'For a hundred years, the Lantern of Dawn has burned above the realm of Wenlow.' },
     { art: PRO.arrives, text: 'On Midsummer night, something climbed the Grey Tower.', pause: 1200 },
     { art: PRO.snuffed, sfx: 'whoosh', sfxAt: 300, text: '...and put out the light.', pause: 1800 },
-    { art: PRO.feast, text: 'In the Great Hall, at the height of the feast, King Aldren slumped in his chair, and did not wake.', pause: 1500 },
+    { art: PRO.feast, sfx: 'thud', sfxAt: 2550, text: 'In the Great Hall, at the height of the feast, King Aldren fell where he sat, and did not wake.', pause: 3600 },
     { art: PRO.black, text: 'That same morning, the King had knighted the youngest squire in Wenlow.' },
     { art: PRO.wren, text: 'You.' },
     { art: PRO.black, text: '<span class="ctitle">The Lantern of Wenlow</span><br><span class="csub">The Wenlow Chronicles · Chapter One</span>', big: true },
