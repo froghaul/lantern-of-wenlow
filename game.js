@@ -663,7 +663,7 @@ function help() {
   overlay(`<div class="who">How to play</div><div class="say">• <b>Tap the ground</b> to walk.<br>• <b>Tap people</b> to talk, <b>tap things</b> to pick them up or use them.<br>• <b>Press and hold</b> anything to just look at it.<br>• <b>Tap an item</b> in your pack, then tap something in the scene to use it there.<br>• 📖 <b>Journal</b>: your current leads and the Chronicle pages you've found.<br>• 🗺️ <b>Map</b>: travel quickly to places you've visited.<br>• <b>Fights</b>: watch the red arrows, guard HIGH or LOW, then STRIKE.<br><br>Your game saves itself automatically.</div><button class="cancel">Got it</button>`).querySelector('.cancel').onclick = closeOverlay;
 }
 function shareGame(won) {
-  const url = location.href.split(/[?#]/)[0];
+  const url = /itch\.(zone|io)$/.test(location.hostname) ? 'https://froghaul.itch.io/lantern-of-wenlow' : 'https://froghaul.github.io/lantern-of-wenlow/';
   const text = won ? `I relit the Lantern of Dawn in The Lantern of Wenlow (honour ${S.score}, ${S.pages.length}/7 Chronicle pages). Free to play on your phone:` : 'The Lantern of Wenlow: a free old-school quest adventure you can play on your phone:';
   if (navigator.share) navigator.share({ title: 'The Lantern of Wenlow', text, url }).catch(() => { });
   else if (navigator.clipboard) navigator.clipboard.writeText(`${text} ${url}`).then(() => toast('Link copied. Paste it to a friend!'), () => toast(url));

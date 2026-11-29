@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Developer screenshot page: dev/shot.html?scene=village&talk=hild  (loads a mid-game save, optionally opens a conversation or the prologue) -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="../style.css"></head><body>
+<link rel="stylesheet" href="../style.css"><style>#fade{transition:none!important}</style></head><body>
 <div id="game"><div id="stage"><div id="scene"></div><div id="sceneBg"></div><div id="grain"></div><div id="catcher" hidden></div>
 <div id="hud"><div id="place"></div><div class="hbtns"><span id="coinsBox">🪙 <b id="coins">0</b></span><button id="journalBtn">📖</button><button id="mapBtn">🗺️</button><button id="menuBtn">☰</button></div></div>
 <div id="selBadge" hidden></div><div id="label"></div><div id="card"></div></div>
@@ -26,6 +26,7 @@ addEventListener('load', () => setTimeout(async () => {
   if (t === 'map') openMap();
   if (t === 'page') readPage(3, true);
   if (t === 'fight') fight('warden');
+  if (t === 'lady') ladyTalk();
   if (t === 'item') gain('flask');
 }, 300));
 </script></body></html>
