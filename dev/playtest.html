@@ -1,52 +1,116 @@
-<html><head><link rel=stylesheet href="../style.css"></head><body>
-<div id="app"><header><span id="title"></span><span id="stats"><b id="coins"></b><b id="score"></b></span><button id="menuBtn"></button></header><div id="stage"><div id="scene"></div><div id="sceneName"></div></div><div id="text"></div><div id="inv"></div></div><div id="overlay" hidden></div>
-<pre id=log></pre>
-<script>localStorage.clear();window.requestAnimationFrame=cb=>setTimeout(()=>cb(performance.now()),16);window.cancelAnimationFrame=id=>clearTimeout(id);</script>
-<script src="../art.js"></script><script src="../knight.js"></script><script src="../game.js"></script>
+<!doctype html>
+<!-- Automated play-through: plays the whole of Chapter One on the best path and logs each step.
+     Run headless:  google-chrome --headless=new --allow-file-access-from-files --virtual-time-budget=3000000 --dump-dom dev/playtest.html -->
+<html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="../style.css"></head><body>
+<div id="game"><div id="stage"><div id="scene"></div><div id="sceneBg"></div><div id="grain"></div><div id="catcher" hidden></div>
+<div id="hud"><div id="place"></div><div class="hbtns"><span id="coinsBox">🪙 <b id="coins">0</b></span><button id="journalBtn">📖</button><button id="mapBtn">🗺️</button><button id="menuBtn">☰</button></div></div>
+<div id="selBadge" hidden></div><div id="label"></div><div id="card"></div></div>
+<div id="dlg" class="empty"><div id="portrait"></div><div id="dbody"><div id="dname"></div><div id="dtext"></div><div id="dopts"></div></div><div id="dmore" hidden>▼</div></div><div id="bag"></div></div>
+<div id="overlay" hidden></div><div id="cine" hidden><div id="cineArt"></div><div id="cineCap"></div><div id="cineMore" hidden>▼</div><button id="skipBtn" hidden>Skip ▸▸</button></div>
+<div id="fade" class="on"></div><div id="flash"></div><div id="toast"></div>
+<pre id="log" style="position:fixed;inset:0;z-index:99;background:#fff;color:#000;margin:0;overflow:auto;display:none"></pre>
 <script>
-const L=[];const log=m=>{L.push(m);document.getElementById('log').textContent=L.join('\n')};window.addEventListener('error',e=>log('JSERR '+e.message));
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function btn(t){const b=[...document.querySelectorAll('#overlay button')].find(b=>b.textContent.includes(t));if(!b)throw new Error('no button '+t+' | '+document.getElementById('overlay').innerText.slice(0,200));b.click();}
-async function cont(){while(!document.getElementById('overlay').hidden&&[...document.querySelectorAll('#overlay button')].some(b=>b.textContent==='Continue')){btn('Continue');await sleep(10);}}
-function HS(n){const h=sceneHot().find(h=>h.name.startsWith(n));if(!h)throw new Error('no hotspot '+n+' in '+S.scene);return h}
-async function walked(){let i=0;await sleep(5);while(K.moving||K.path.length){if(++i>600)throw new Error('knight stuck at '+K.x.toFixed(0)+','+K.y.toFixed(0));await sleep(20);}await sleep(10);}
-let lastScene='';function arrive(){if(S.scene!==lastScene){log('  arrived '+S.scene+' knight at '+K.x.toFixed(0)+','+K.y.toFixed(0)+(walkable(K.x,K.y,WALK[S.scene])?'':' OFF-GROUND'));lastScene=S.scene;}}
-async function tap(n,act){S.sel=null;tapHot(HS(n));await walked();arrive();if(act)btn(act);await sleep(10);}
-async function use(it,n){if(!has(it))throw new Error('missing '+it);S.sel=it;tapHot(HS(n));await walked();arrive();}
-async function autofight(){while(!F)await sleep(20);while(F){if(F.phase==='tele'&&F.guard!==F.atk)setGuard(F.atk);if(F.phase==='open')strike();await sleep(30);}await sleep(50);}
-(async()=>{try{
- await sleep(50);await cont();
- log('start '+S.scene);walkTo([5,5]);await walked();log('ground tap clamp -> '+K.x.toFixed(0)+','+K.y.toFixed(0));await tap('Door');await cont();log('blocked at door: '+S.scene);
- await tap('Maud','Talk');await cont();
- await tap('Shield','Take');
- await tap('Door');log('-> '+S.scene);
- await tap('Brannoc','Talk');btn('Buy rope');await cont();
- await tap('Main gate');await tap('Ashby');
- await tap('Fountain','Take');
- await tap('The Bent','');log('scene '+S.scene);
- await tap('Hild','Talk');btn('Buy bread');await cont();
- await tap('Hild','Talk');btn('Buy a flask');await cont();
- await tap('Door');await use('bread','Odo');await cont();
- await tap('Road back');await tap('The Darkwood');
- await use('rue','Grey wolf');
- await tap('Path deeper');log('scene '+S.scene);
- await use('flask','The Moon Pool');log('flask early: '+document.getElementById('text').innerText.slice(0,60));
- await tap('The Moon Pool','Call');await cont();btn('Footsteps');await cont();
- await use('rope','The Moon Pool');await use('flask','The Moon Pool');log('oil='+has('oil'));
- await tap('Path back');await tap('Path back');await tap('Road to the ford');
- await tap('Reeds','Take');
- await tap('Wat','Talk');btn('Pay');await cont();log('scene '+S.scene);
- await use('spindle','Nan');await cont();log('wick='+has('wick'));
- await tap('Boat back');await tap('Road back');await tap('Crag');
- await tap('Masked','Talk');btn('Draw');await autofight();btn('Spare');await cont();log('bandit='+S.f.bandit+' coins='+S.coins);
- await tap('Cave mouth');await tap('Brother','Talk');await cont();btn('To win glory');await cont();
- await tap('Brother','Talk');await cont();btn('To protect');await cont();log('flint='+has('flint'));
- await tap('Cave mouth');await tap('Path back');await tap('The Grey Tower');log('scene '+S.scene);
- await tap('The Grey Warden','Talk');btn('Fight');await autofight();log('warden='+S.f.warden);
- await tap('Tower door');await use('flint','Lantern');log('early flint: '+document.getElementById('text').innerText.slice(0,50));
- await use('oil','Lantern');await use('wick','Lantern');await use('flint','Lantern');
- await sleep(2500);log('ending overlay: '+document.getElementById('overlay').innerText.slice(0,120));btn('Continue');await sleep(20);log('teaser: '+document.getElementById('overlay').innerText.slice(0,300));
- log('SCORE '+S.score+'/'+MAX_SCORE+' coins left '+S.coins);
-}catch(e){log('ERROR '+e.message+' @'+S.scene)}document.getElementById('log').textContent=L.join('\n');document.title='DONE';})();
-window.onerror=(m)=>L.push('JSERR '+m);
+localStorage.clear(); window.WENLOW_FAST = true;
+window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 16); window.cancelAnimationFrame = id => clearTimeout(id);
+const L = []; const log = m => { L.push(m); document.getElementById('log').textContent = L.join('\n'); };
+window.addEventListener('error', e => log('JSERR ' + e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
+window.addEventListener('unhandledrejection', e => log('REJECT ' + (e.reason && e.reason.message || e.reason)));
+</script>
+<script src="../art.js"></script><script src="../knight.js"></script><script src="../audio.js"></script><script src="../game.js"></script>
+<script>
+const T = ms => new Promise(r => setTimeout(r, ms));
+const Qa = [];
+async function settle() {
+  let idle = 0, guard = 0;
+  while (idle < 10) {
+    if (++guard > 20000) throw new Error('settle timeout in ' + S.scene);
+    await T(25); let acted = false;
+    if (F) { if (F.phase === 'tele' && F.guard !== F.atk) setGuard(F.atk); if (F.phase === 'open') strike(); idle = 0; continue; }
+    const bs = [...document.querySelectorAll('#dopts button')];
+    if (bs.length) {
+      const want = Qa.shift();
+      if (want === undefined) throw new Error('unexpected choice: ' + bs.map(b => b.textContent).join(' | '));
+      const b = bs.find(b => b.textContent.includes(want));
+      if (!b) throw new Error('no option "' + want + '" in: ' + bs.map(b => b.textContent).join(' | '));
+      b.click(); acted = true;
+    } else if (D.next || D.typing) { advance(); acted = true; }
+    else { const ov = document.getElementById('overlay'); if (!ov.hidden && ov.onclick) { ov.onclick(); acted = true; } }
+    if (K.moving || K.path.length || travelling) acted = true;
+    idle = acted ? 0 : idle + 1;
+  }
+}
+function HS(n) { const h = sceneHot().find(h => h.name.startsWith(n)); if (!h) throw new Error('no hotspot "' + n + '" in ' + S.scene + ' (have: ' + sceneHot().map(h => h.name).join(', ') + ')'); return h; }
+async function tap(n, ...answers) { Qa.push(...answers); S.sel = null; tapHot(HS(n)); await settle(); if (Qa.length) throw new Error('unused answers ' + Qa.splice(0).join(',') + ' after ' + n); }
+async function use(it, n, ...answers) { if (!has(it)) throw new Error('missing item ' + it + ' in ' + S.scene); Qa.push(...answers); S.sel = it; tapHot(HS(n)); await settle(); }
+const text = () => document.getElementById('dtext').innerText.replace(/\s+/g, ' ').slice(0, 90);
+const where = () => `[${S.scene}] coins=${S.coins} score=${S.score} pages=${S.pages.length} inv=${S.inv.join(',')}`;
+function expect(cond, msg) { if (!cond) throw new Error('EXPECT FAILED: ' + msg + ' ' + where()); log('  ok: ' + msg); }
+
+(async () => { try {
+  await T(200);
+  Qa.push("I won't fail");
+  document.getElementById('t-new').click(); await settle();
+  expect(S.f.quest && S.coins === 3, 'Maud gave the quest and 3 pennies');
+  await tap('Door to the courtyard'); expect(S.scene === 'courtyard', 'door works after quest'); await tap('Door to the Great Hall');
+  await tap('Shield'); expect(has('shield'), 'took the shield');
+  await tap('Banners'); expect(!S.pages.includes(0), 'banner page hidden before reading the verse');
+  await tap('Book of Keepers'); expect(S.f.readVerse, 'read the Keeper\'s verse');
+  await tap('Banners'); expect(S.pages.includes(0), 'page 1 behind the banner');
+  await tap('Door to the courtyard');
+  await tap('Hay'); expect(!S.pages.includes(1), 'cat guards the hay');
+  await tap('Ginger cat', 'Scratch'); await tap('Hay'); expect(S.pages.includes(1), 'page 2 in the hay');
+  await tap('Brannoc', 'I need a rope'); expect(has('rope') && S.coins === 2, 'bought rope');
+  await tap('Brannoc', 'fire that sleeps'); expect(S.f.knowIvo, 'Brannoc points to Ivo');
+  await tap('Main gate'); expect(S.scene === 'crossroads', 'reached the crossroads');
+  await tap('The Grey Tower'); expect(S.scene === 'crossroads', 'mist turns you back without the three');
+  await tap('Ashby');
+  await tap('Fountain'); expect(S.coins === 3, 'penny from the fountain');
+  await tap('The Bent Nail');
+  await tap('Hild', 'A loaf'); await tap('Hild', 'flasks'); expect(has('bread') && has('flask') && S.coins === 1, 'bought bread and flask');
+  await tap('Hild', "Moon's well"); await tap('Hild', 'thread no living'); expect(S.f.knowPool && S.f.knowNan, 'Hild explains two lines of the verse');
+  await tap('Notice board'); expect(S.pages.includes(3), 'page 4 on the notice board');
+  await tap('Dozing farmer');
+  await tap('Door');
+  await use('bread', 'Odo'); expect(has('rue'), 'Odo gives wolfsbane');
+  await tap('Road back'); await tap('The Darkwood');
+  await tap('Path deeper'); expect(S.scene === 'darkwood', 'wolf blocks the path');
+  await use('rue', 'Grey wolf'); expect(S.f.wolfGone, 'wolfsbane drives the wolf off');
+  await tap('Path deeper'); expect(S.scene === 'moonpool', 'reached the Moon Pool');
+  await use('flask', 'The Moon Pool'); expect(has('flask'), 'cannot take oil before the riddle');
+  await tap('The Moon Pool', 'A shadow'); expect(!S.f.riddle, 'wrong riddle answer refused');
+  await tap('The Moon Pool', 'Footsteps'); expect(S.f.riddle && S.pages.includes(2), 'riddle solved, page 3 from the Lady');
+  await use('flask', 'The Moon Pool'); expect(has('flask'), 'needs the rope first');
+  await use('rope', 'The Moon Pool'); await use('flask', 'The Moon Pool'); expect(has('oil'), 'got moon-oil');
+  // quick travel by map
+  openMap(); await T(30); document.querySelector('.mapnode[data-k="crossroads"]').dispatchEvent(new MouseEvent('click', { bubbles: true })); await settle();
+  expect(S.scene === 'crossroads', 'map travel to the crossroads');
+  await tap('Road to the ford');
+  await tap('Reeds'); expect(has('spindle'), 'found the spindle');
+  await tap('Wat', 'Never once'); await tap('Wat', 'Pay a penny'); expect(S.scene === 'spinner' && S.coins === 0, 'ferried across');
+  await tap('Nan'); expect(S.f.nanAsked, 'Nan explains the lost spindle');
+  await use('spindle', 'Nan'); expect(has('wick') && S.pages.includes(4), 'wick and page 5 from Nan');
+  await tap('Boat back'); await tap('Road back'); await tap('Crag Road');
+  await tap('Cave mouth'); expect(S.scene === 'mountain', 'bandit blocks the cave');
+  await tap('Masked bandit', 'Are you Jory', 'Spare him'); expect(S.f.spared && S.coins === 1, 'beat and spared Jory');
+  await tap('Cave mouth'); expect(S.scene === 'hermit', 'reached the hermit');
+  await tap('Brother Ivo', 'To win glory'); expect(!has('flint'), 'wrong answer, no flint');
+  await tap('Brother Ivo', 'To protect'); expect(has('flint'), 'got the sunstone flint');
+  await tap('Shelf of jars'); expect(S.pages.includes(5), 'page 6 on the shelf');
+  await tap('Cave mouth'); await tap('Path back down');
+  await tap('The Grey Tower'); expect(S.scene === 'tower', 'the mist lets you through with all three');
+  await tap('The Grey Warden', 'Silas?'); expect(S.f.warden && S.pages.includes(6), 'beat the Warden, page 7');
+  await tap('Tower door'); expect(S.scene === 'towertop', 'climbed the tower');
+  await use('flint', 'Lantern'); expect(has('flint') && !S.f.lit, 'flint does nothing on an empty lantern');
+  await use('oil', 'Lantern'); await use('wick', 'Lantern');
+  Qa.push('It was Silas');
+  await use('flint', 'Lantern'); await settle();
+  expect(S.f.lit && S.f.ending, 'Lantern lit, ending played');
+  const ov = document.getElementById('overlay').innerText.replace(/\s+/g, ' ');
+  log('FINAL: ' + ov.slice(0, 200));
+  expect(S.score === MAX_SCORE, `full score ${S.score}/${MAX_SCORE}`);
+  expect(S.pages.length === 7, 'all 7 Chronicle pages');
+  log('JOURNAL leads at end: ' + leads().map(l => l[0].replace(/<[^>]+>/g, '')).join(' / '));
+  log('PASS');
+} catch (e) { log('ERROR ' + e.message); log('  last text: ' + text()); }
+document.getElementById('log').style.display = 'block'; document.title = 'DONE'; })();
 </script></body></html>
