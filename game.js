@@ -42,7 +42,7 @@ const PAGES = [
   { t: "The Warden's Page", b: 'Twenty years I kept the light. No one came. No one thanked me. The King forgot my name.<br><br>Then, one Midsummer, a voice spoke out of the North, out of the dark, and it was <i>kind</i>.<br><br>It said: <i>rest</i>.<br><i>S.</i>' },
 ];
 const THEME_OF = { hall: 'castle', courtyard: 'castle', crossroads: 'river', village: 'village', tavern: 'village', darkwood: 'forest', moonpool: 'moon', river: 'river', spinner: 'river', mountain: 'mountain', hermit: 'mountain', tower: 'tower', towertop: 'tower' };
-const AMB_OF = { hall: ['fire'], courtyard: ['birds', 'anvil'], crossroads: ['birds', 'wind'], village: ['birds', 'stream'], tavern: ['murmur', 'fire'], darkwood: ['wind', 'owl'], moonpool: ['crickets', 'stream'], river: ['water', 'birds'], spinner: ['birds', 'stream'], mountain: ['gale'], hermit: ['fire', 'wind'], tower: ['gale', 'owl'], towertop: ['gale'] };
+const AMB_OF = { hall: ['candles'], courtyard: ['birds', 'anvil'], crossroads: ['birds', 'wind'], village: ['birds', 'stream'], tavern: ['murmur', 'fire'], darkwood: ['wind', 'owl'], moonpool: ['crickets', 'stream'], river: ['water', 'birds'], spinner: ['birds', 'stream'], mountain: ['gale'], hermit: ['fire', 'wind'], tower: ['gale', 'owl'], towertop: ['gale'] };
 
 let S;
 const $ = (id) => document.getElementById(id);
@@ -64,18 +64,23 @@ function typeInto(el, html, voice) {
     const nodes = []; const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n; while ((n = tw.nextNode())) nodes.push([n, n.nodeValue]);
     if (FAST || !nodes.length) { D.typing = false; return res(); }
     nodes.forEach(([nd]) => nd.nodeValue = '');
-    let i = 0, k = 0, count = 0; D.typing = true;
+    let i = 0, k = 0, words = 0, t = null, dead = false; D.typing = true;
     const v = CHARS[voice];
-    let t;
-    const done = () => { clearInterval(t); nodes.forEach(([nd, txt]) => nd.nodeValue = txt); D.typing = false; D.finish = null; res(); };
+    const done = () => { dead = true; clearTimeout(t); nodes.forEach(([nd, txt]) => nd.nodeValue = txt); D.typing = false; D.finish = null; res(); };
     D.finish = done;
-    t = setInterval(() => {
-      for (let step = 0; step < 2; step++) {
-        if (i >= nodes.length) return done();
-        const [nd, txt] = nodes[i]; nd.nodeValue = txt.slice(0, ++k); if (k >= txt.length) { i++; k = 0; }
-      }
-      if (v && (count++ % 2 === 0)) SND.blip(v.pitch, v.growl ? 'growl' : '');
-    }, 26);
+    // Reading speed: about 30 letters a second, with short pauses after punctuation.
+    const step = () => {
+      if (dead) return;
+      if (i >= nodes.length) return done();
+      const [nd, txt] = nodes[i]; const ch = txt[k]; nd.nodeValue = txt.slice(0, ++k);
+      if (k >= txt.length) { i++; k = 0; }
+      const prev = k > 1 ? txt[k - 2] : ' ';
+      if (v && SND.voicesOn && prev === ' ' && ch !== ' ' && (words++ % 3 === 0)) SND.blip(v.pitch, v.growl ? 'growl' : '');
+      const next = txt[k];
+      const pause = /[.!?]/.test(ch) && (next === undefined || next === ' ' || next === '"') ? 320 : /[,;:]/.test(ch) ? 140 : 0;
+      t = setTimeout(step, 33 + pause);
+    };
+    step();
   });
 }
 function setDlg(who) {
@@ -513,7 +518,7 @@ async function ending() {
     { art: () => ART.mountain({ bandit: 1 }) + '<rect width="400" height="250" fill="#0a0f24" opacity=".72"/><rect x="0" y="0" width="400" height="22" fill="#5a5f70" opacity=".5"><animate attributeName="height" values="10;28;10" dur="5s" repeatCount="indefinite"/></rect>', text: 'That night, far up the Crag Road, Brother Ivo stands at the mouth of his cave and watches a thin grey line creep along the northern sky.' },
     { art: () => PRO.black(), text: '"It found its way in once," he whispers. "It will try again."' },
     { art: () => PRO.black(), text: '<span class="ctitle">The Wenlow Chronicles</span><br>continue in<br><span class="ctitle">Chapter Two: The Northern Shadow</span>', big: true },
-  ], { theme: 'tower' });
+  ], { theme: 'epic' });
   SND.theme('dawn');
   const pct = S.score / MAX_SCORE;
   const rank = pct >= .98 ? 'Paragon of Wenlow' : pct >= .85 ? 'Knight of the Dawn' : pct >= .65 ? 'Trusted Knight' : 'Squire with promise';
@@ -532,7 +537,7 @@ const FOES = {
 let F = null;
 function fight(kind) {
   return new Promise(resolve => {
-    SND.theme('tower');
+    SND.theme(kind === 'warden' ? 'boss' : 'battle');
     const start = () => {
       const foe = FOES[kind], shield = has('shield');
       F = { kind, foe, php: MAX_HP, fhp: foe.hp, phase: 'start', atk: null, guard: null, timer: null, win: shield ? 220 : 0, resolve: null };
@@ -638,6 +643,7 @@ function menu() {
   const o = overlay(`<div class="who">Menu</div><div class="opts">
     <button id="m-music">Music: ${SND.musicOn ? 'on' : 'off'}</button>
     <button id="m-sound">Sound effects: ${SND.sfxOn ? 'on' : 'off'}</button>
+    <button id="m-voices">Character voices: ${SND.voicesOn ? 'on' : 'off'}</button>
     <button id="m-hints">${document.body.classList.contains('showhs') ? 'Hide' : 'Show'} tappable spots</button>
     <button id="m-help">How to play</button>
     <button id="m-share">Share the game with a friend</button>
@@ -646,6 +652,7 @@ function menu() {
   o.querySelector('.cancel').onclick = closeOverlay;
   $('m-music').onclick = () => { SND.setMusic(!SND.musicOn); menu(); };
   $('m-sound').onclick = () => { SND.setSfx(!SND.sfxOn); menu(); };
+  $('m-voices').onclick = () => { SND.setVoices(!SND.voicesOn); menu(); };
   $('m-hints').onclick = () => { document.body.classList.toggle('showhs'); localStorage.setItem('wenlow-hs', document.body.classList.contains('showhs') ? '1' : '0'); closeOverlay(); };
   $('m-help').onclick = () => { closeOverlay(); help(); };
   $('m-share').onclick = () => { closeOverlay(); shareGame(); };
@@ -687,12 +694,12 @@ async function cine(steps, opts = {}) {
 }
 async function prologue() {
   await cine([
-    { art: PRO.lantern, theme: 'moon', text: 'For a hundred years, the Lantern of Dawn has burned above the realm of Wenlow.' },
-    { art: PRO.arrives, theme: 'tower', text: 'On Midsummer night, something climbed the Grey Tower.', pause: 1200 },
+    { art: PRO.lantern, theme: 'epic', text: 'For a hundred years, the Lantern of Dawn has burned above the realm of Wenlow.' },
+    { art: PRO.arrives, text: 'On Midsummer night, something climbed the Grey Tower.', pause: 1200 },
     { art: PRO.snuffed, sfx: 'whoosh', sfxAt: 300, text: '...and put out the light.', pause: 1800 },
     { art: PRO.feast, text: 'In the Great Hall, at the height of the feast, King Aldren slumped in his chair, and did not wake.', pause: 1500 },
     { art: PRO.black, text: 'That same morning, the King had knighted the youngest squire in Wenlow.' },
-    { art: PRO.wren, theme: 'castle', text: 'You.' },
+    { art: PRO.wren, text: 'You.' },
     { art: PRO.black, text: '<span class="ctitle">The Lantern of Wenlow</span><br><span class="csub">The Wenlow Chronicles · Chapter One</span>', big: true },
     { art: PRO.black, text: 'Three days later...' },
   ], { skippable: true });

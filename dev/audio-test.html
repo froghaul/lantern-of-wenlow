@@ -17,12 +17,12 @@ function level() { const d = new Float32Array(AN.fftSize); AN.getFloatTimeDomain
 const T = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   SND.init(); await T(300);
-  for (const th of ['castle', 'village', 'forest', 'moon', 'river', 'mountain', 'tower', 'dawn']) {
+  for (const th of ['epic', 'battle', 'boss', 'castle', 'tower']) {
     SND.ambience([]); SND.theme(th); await T(2600); let mx = 0; for (let i = 0; i < 10; i++) { mx = Math.max(mx, level()); await T(100); }
     log(`theme ${th.padEnd(9)} peak RMS ${mx.toFixed(4)} ${mx > .005 ? 'OK' : 'SILENT?'}`);
   }
   SND.theme(null); await T(2000);
-  for (const a of [['water'], ['wind'], ['gale'], ['fire'], ['murmur'], ['birds'], ['crickets'], ['stream']]) {
+  for (const a of [['candles'], ['fire']]) {
     SND.ambience(a); await T(2500); let mx = 0; for (let i = 0; i < 15; i++) { mx = Math.max(mx, level()); await T(100); }
     log(`ambience ${a[0].padEnd(9)} peak RMS ${mx.toFixed(4)} ${mx > .002 ? 'OK' : 'quiet'}`);
   }

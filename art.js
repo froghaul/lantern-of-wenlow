@@ -12,6 +12,7 @@ let AN = 0;
 const beg = () => `${((AN++ * 0.61) % 4).toFixed(2)}s`;
 const an = (attr, values, dur, ex = '') => `<animate attributeName="${attr}" values="${values}" dur="${dur}s" repeatCount="indefinite" ${ex}/>`;
 const anT = (type, values, dur, ex = '') => `<animateTransform attributeName="transform" type="${type}" values="${values}" dur="${dur}s" repeatCount="indefinite" ${ex}/>`;
+const anT1 = (type, values, dur, ex = '') => `<animateTransform attributeName="transform" type="${type}" values="${values}" dur="${dur}s" fill="freeze" ${ex}/>`;
 const once = (attr, from, to, dur, delay = 0) => `<animate attributeName="${attr}" from="${from}" to="${to}" dur="${dur}s" begin="${delay}s" fill="freeze"/>`;
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -396,7 +397,7 @@ ART.towertop = (f) => {
 // ---------------- Prologue, title, map ----------------
 const PRO = {
   lantern: () => ART.towertop({ nightLit: 1 }) + mist(215, 6, 91, '#cfd6e8', .25),
-  arrives: () => ART.towertop({ nightLit: 1 }) + `<g opacity="0">${once('opacity', 0, 1, 2.5, .3)}<g>${anT('translate', '0 30;0 0', 2.8, 'repeatCount="1" fill="freeze"')}${person(280, 232, { robe: true, tunic: '#4a4c55', cloak: '#33353d', hood: '#2a2c33', hidden: true, s: 1.4, flip: true })}</g></g>` + mist(215, 8, 92, '#cfd6e8', .45),
+  arrives: () => ART.towertop({ nightLit: 1 }) + `<g opacity="0">${once('opacity', 0, 1, 2.5, .3)}<g>${anT1('translate', '0 30;0 0', 2.8)}${person(280, 232, { robe: true, tunic: '#4a4c55', cloak: '#33353d', hood: '#2a2c33', hidden: true, s: 1.4, flip: true })}</g></g>` + mist(215, 8, 92, '#cfd6e8', .45),
   snuffed: () => ART.towertop({}) + person(262, 232, { robe: true, tunic: '#4a4c55', cloak: '#33353d', hood: '#2a2c33', hidden: true, s: 1.4, flip: true }) +
     `<g opacity="1">${once('opacity', 1, 0, 1.2, .4)}${lantern(200, 170, true)}</g>` + `<rect width="400" height="250" fill="#000" opacity="0">${once('opacity', 0, .55, 3, 1)}</rect>`,
   feast: () => {
@@ -405,7 +406,7 @@ const PRO = {
     for (const fx of [80, 130, 270, 320]) s += el(fx, 158, 10, 4, '#c8a060') + c(fx - 3, 154, 3, '#d04030') + c(fx + 4, 155, 3, '#e0a020');
     for (const cx of [105, 295]) s += r(cx - 2, 138, 4, 20, '#eee5cc') + flame(cx, 138, .35) + glow(cx, 134, 24, '#ffd56b', .15, .25);
     s += r(184, 100, 32, 60, '#6b2a2a') + p('M184,100 L200,88 L216,100Z', '#6b2a2a');
-    s += `<g>${anT('rotate', '0 200 160;0 200 160;24 200 160', 3.5, 'keyTimes="0;.4;1" repeatCount="1" fill="freeze"')}${person(200, 160, { robe: true, tunic: '#5a2a7a', beard: '#eee', hair: '#ddd', crown: true, s: 1.05, still: true })}</g>`;
+    s += `<g>${anT1('rotate', '0 200 160;0 200 160;24 200 160', 3.5, 'keyTimes="0;.4;1"')}${person(200, 160, { robe: true, tunic: '#5a2a7a', beard: '#eee', hair: '#ddd', crown: true, s: 1.05, still: true })}</g>`;
     s += person(90, 232, { robe: true, tunic: '#365b4a', scarf: '#efe8d8', s: 1.1, flip: false }) + person(320, 232, { tunic: '#7a4a2a', hair: '#2b1d12', beard: '#2b1d12', s: 1.1, flip: true });
     s += `<rect width="400" height="250" fill="#000" opacity=".25"/>`;
     return s;

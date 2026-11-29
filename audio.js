@@ -3,6 +3,7 @@
 const SND = (() => {
   let ctx = null, master, musicBus, sfxBus, ambBus, revIn;
   let musicOn = localStorage.getItem('wenlow-music') !== 'off';
+  let voicesOn = localStorage.getItem('wenlow-voices') !== 'off';
   let sfxOn = localStorage.getItem('wenlow-sound') !== 'off';
   let cur = null, wantTheme = null, ambNodes = [], ambTimers = [], wantAmb = [];
 
@@ -52,8 +53,17 @@ const SND = (() => {
     dawn: { bpm: 96, bar: 8, inst: 'harp', vol: .15,
       mel: 'D4 . F#4 . A4 . D5 . | C#5 . A4 . B4 . G4 . | A4 . F#4 . G4 . E4 . | F#4 . . . D4 . . . | G4 . B4 . D5 . G5 . | F#5 . D5 . E5 . C#5 . | D5 . A4 . B4 . C#5 . | D5 . . . . . . .',
       bass: 'D2 A1 D2 D2 G1 D2 A1 D2' },
+    epic: { bpm: 132, bar: 6, inst: 'strings', vol: .065, ost: [0, 7, 12, 7, 0, 7], ostVol: .05, dv: .45, perc: 'T . . t . . T . . t . T',
+      mel: 'D4 . . . . . | F4 . E4 . D4 . | C4 . . . . . | A3 . . . . . | Bb3 . . . C4 . | D4 . . . E4 . | F4 . . . E4 . | D4 . . . . . | A4 . . . . . | G4 . F4 . E4 . | F4 . . . D4 . | E4 . . . . . | D4 . F4 . A4 . | Bb4 . . . A4 . | G4 . E4 . C#4 . | D4 . . . . .',
+      bass: 'D2 D2 C2 A1 Bb1 Bb1 F1 D2 D2 G1 Bb1 A1 D2 G1 A1 D2' },
+    battle: { bpm: 164, bar: 8, inst: 'strings', vol: .07, ost: [0, 0, 12, 0, 0, 0, 7, 0], ostVol: .055, dv: .5, perc: 'K . H . S . H . K K H . S . H H',
+      mel: 'E4 . G4 . B4 . A4 G4 | F#4 . . . D4 . . . | E4 . G4 . B4 . D5 C5 | B4 . . . . . . . | C5 . B4 . A4 . G4 . | F#4 . G4 . A4 . . . | B4 . A4 . G4 . F#4 . | E4 . . . . . . .',
+      bass: 'E2 D2 E2 B1 C2 D2 B1 E2' },
+    boss: { bpm: 172, bar: 8, inst: 'strings', vol: .07, ost: [0, 0, 12, 0, 1, 0, 12, 0], ostVol: .06, dv: .55, perc: 'K . H K S . H . K . H K S T S S',
+      mel: 'B3 . . . D4 . C#4 . | B3 . . . F#3 . . . | G3 . A3 . B3 . D4 . | C#4 . . . . . . . | B3 . . . D4 . F#4 . | G4 . F#4 . E4 . D4 . | C#4 . D4 . E4 . A#3 . | B3 . . . . . . .',
+      bass: 'B1 B1 G1 F#1 B1 E2 F#1 B1' },
   };
-  for (const t of Object.values(THEMES)) { t.steps = parse(t.mel); t.bassN = t.bass.split(/\s+/).map(freq); }
+  for (const t of Object.values(THEMES)) { t.steps = parse(t.mel); t.bassN = t.bass.split(/\s+/).map(freq); t.percN = t.perc ? t.perc.replace(/\|/g, ' ').trim().split(/\s+/) : null; }
 
   // ---------- engine ----------
   function impulse(sec) {
@@ -95,6 +105,17 @@ const SND = (() => {
     } else if (inst === 'harp') {
       env(g, t, .004, vol, Math.min(1.8, dur + .9));
       osc('triangle', f, t, t + 2.6, g); const g2 = ctx.createGain(); g2.gain.value = .18; g2.connect(g); osc('sine', f * 2, t, t + 2.6, g2);
+    } else if (inst === 'strings') {
+      const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 2000; fl.Q.value = .7; fl.connect(g);
+      const hold = Math.max(.25, dur);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .09); g.gain.setValueAtTime(vol * .85, t + hold); g.gain.linearRampToValueAtTime(0, t + hold + .35);
+      const vib = ctx.createOscillator(), vg = ctx.createGain(); vib.frequency.value = 5.2; vg.gain.value = f * .006; vib.connect(vg); vib.start(t); vib.stop(t + hold + .4);
+      for (const d of [.997, 1.003]) { const o = osc('sawtooth', f * d, t, t + hold + .4, fl); vg.connect(o.frequency); }
+      const g2 = ctx.createGain(); g2.gain.value = .5; g2.connect(fl); osc('triangle', f / 2, t, t + hold + .4, g2);
+    } else if (inst === 'cello') {
+      const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(1100, t); fl.frequency.exponentialRampToValueAtTime(350, t + dur); fl.connect(g);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(.0008, t + dur * .95);
+      osc('sawtooth', f, t, t + dur, fl); osc('sawtooth', f * 1.004, t, t + dur, fl);
     } else { // bell
       env(g, t, .004, vol, 2.6);
       osc('sine', f, t, t + 3, g); const g2 = ctx.createGain(); g2.gain.value = .25; g2.connect(g); osc('sine', f * 2.76, t, t + 3, g2);
@@ -111,13 +132,23 @@ const SND = (() => {
       if (dark) osc('sawtooth', f * 2 * Math.pow(2, 1 / 12), t, t + dur + .1, pg);
     } else { const g2 = ctx.createGain(); g2.gain.value = .5; g2.connect(g); osc('triangle', f * 1.5, t, t + dur + .1, g2); }
   }
+  function drum(k, t, root, out) {
+    const g = ctx.createGain(); g.connect(out);
+    if (k === 'K') { env(g, t, .002, .55, .22); const o = osc('sine', 130, t, t + .3, g); o.frequency.exponentialRampToValueAtTime(42, t + .14); }
+    else if (k === 'S') { env(g, t, .002, .22, .14); const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1900; f.connect(g); const s = ctx.createBufferSource(); s.buffer = noise(); s.connect(f); s.start(t, Math.random(), .2); const g2 = ctx.createGain(); g2.connect(out); env(g2, t, .002, .18, .07); osc('triangle', 190, t, t + .1, g2); }
+    else if (k === 'H') { env(g, t, .001, .06, .035); const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7000; f.connect(g); const s = ctx.createBufferSource(); s.buffer = noise(); s.connect(f); s.start(t, Math.random(), .06); }
+    else if (k === 'T' || k === 't') { const fq = (k === 'T' ? root : root * 1.5); env(g, t, .004, .45, 1.1); const o = osc('sine', fq, t, t + 1.3, g); o.frequency.exponentialRampToValueAtTime(fq * .96, t + 1); const g2 = ctx.createGain(); g2.connect(out); env(g2, t, .002, .12, .08); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 400; f.connect(g2); const s = ctx.createBufferSource(); s.buffer = noise(); s.connect(f); s.start(t, Math.random(), .1); }
+  }
   function tick() {
     if (!ctx || !cur) return;
     const ahead = ctx.currentTime + .3;
     while (cur.t < ahead) {
       const th = cur.th, i = cur.step, ev = th.steps[i];
       if (ev) instNote(th.inst, ev.f, cur.t, ev.len * cur.sd, th.vol, cur.gain);
-      if (i % th.bar === 0) { const b = th.bassN[Math.floor(i / th.bar) % th.bassN.length]; if (b) bassNote(b, cur.t, th.bar * cur.sd, th.vol * .55, cur.gain, th.pad, th.dark); }
+      const root = th.bassN[Math.floor(i / th.bar) % th.bassN.length];
+      if (i % th.bar === 0 && root) bassNote(root, cur.t, th.bar * cur.sd, th.vol * (th.ost ? .35 : .55), cur.gain, th.pad, th.dark);
+      if (th.ost && root) instNote('cello', root * 2 * Math.pow(2, th.ost[i % th.ost.length] / 12), cur.t, cur.sd * 1.1, th.ostVol, cur.gain);
+      if (th.percN) { const k = th.percN[i % th.percN.length]; if (k !== '.') { if (!cur.dg) { cur.dg = ctx.createGain(); cur.dg.gain.value = th.dv || .5; cur.dg.connect(cur.gain); } drum(k, cur.t, root || 73, cur.dg); } }
       cur.step = (i + 1) % th.steps.length; cur.t += cur.sd;
     }
   }
@@ -157,7 +188,11 @@ const SND = (() => {
       }
       if (k === 'fire') {
         const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; const g = ctx.createGain(); g.gain.value = .025; f.connect(g).connect(holder); noiseSrc(f);
-        every(60, 260, () => { const t = ctx.currentTime, gg = ctx.createGain(); gg.connect(holder); env(gg, t, .001, .05 + Math.random() * .07, .03); const s = ctx.createBufferSource(); s.buffer = noise(); const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2000; s.connect(hp).connect(gg); s.start(t, Math.random() * 2, .05); });
+        every(160, 620, () => { const t = ctx.currentTime, gg = ctx.createGain(); gg.connect(holder); env(gg, t, .001, .05 + Math.random() * .07, .03); const s = ctx.createBufferSource(); s.buffer = noise(); const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2000; s.connect(hp).connect(gg); s.start(t, Math.random() * 2, .05); });
+      }
+      if (k === 'candles') {
+        const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 300; const g = ctx.createGain(); g.gain.value = .012; f.connect(g).connect(holder); noiseSrc(f);
+        every(2500, 6000, () => { const t = ctx.currentTime, gg = ctx.createGain(); gg.connect(holder); env(gg, t, .001, .02, .025); const s = ctx.createBufferSource(); s.buffer = noise(); const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2500; s.connect(hp).connect(gg); s.start(t, Math.random() * 2, .04); });
       }
       if (k === 'murmur') {
         const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 450; f.Q.value = 1.4; const g = ctx.createGain(); g.gain.value = .05; f.connect(g).connect(holder); noiseSrc(f); lfo(2.3, .025, g.gain); lfo(.7, 120, f.frequency);
@@ -202,15 +237,16 @@ const SND = (() => {
   }
   // Talking "voice": a soft blip, pitched per character
   function blip(pitch, kind) {
-    if (!ctx || !sfxOn) return;
+    if (!ctx || !sfxOn || !voicesOn) return;
     const f = pitch * (0.9 + Math.random() * .25), t = ctx.currentTime, g = ctx.createGain(); g.connect(sfxBus);
-    env(g, t, .004, kind === 'growl' ? .05 : .028, .05);
+    env(g, t, .004, kind === 'growl' ? .022 : .013, .045);
     osc(kind === 'growl' ? 'sawtooth' : 'triangle', f, t, t + .08, g);
   }
 
   return {
     init, theme, ambience, sfx, blip,
-    get musicOn() { return musicOn; }, get sfxOn() { return sfxOn; },
+    get musicOn() { return musicOn; }, get voicesOn() { return voicesOn; },
+    setVoices(v) { voicesOn = v; localStorage.setItem('wenlow-voices', v ? 'on' : 'off'); }, get sfxOn() { return sfxOn; },
     setMusic(v) { musicOn = v; localStorage.setItem('wenlow-music', v ? 'on' : 'off'); if (musicBus) musicBus.gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, .2); },
     setSfx(v) { sfxOn = v; localStorage.setItem('wenlow-sound', v ? 'on' : 'off'); if (sfxBus) { sfxBus.gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, .1); ambBus.gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, .2); } },
   };
