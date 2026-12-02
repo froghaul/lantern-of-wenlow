@@ -522,8 +522,9 @@ async function ending() {
   SND.theme('dawn');
   const pct = S.score / MAX_SCORE;
   const rank = pct >= .98 ? 'Paragon of Wenlow' : pct >= .85 ? 'Knight of the Dawn' : pct >= .65 ? 'Trusted Knight' : 'Squire with promise';
-  overlay(`<div class="who">Chapter One complete</div><div class="say"><b>Honour: ${S.score} of ${MAX_SCORE}</b><br>Chronicle pages found: <b>${S.pages.length} of 7</b><br>Title earned: <b>${rank}</b>${S.pages.length < 7 ? '<br><small>Some pages of the Chronicle are still hidden in Wenlow...</small>' : '<br><small>You found every page. You know who the Warden was.</small>'}</div><div class="opts"><button id="share">📣 Share with a friend</button><button id="again">Play again</button><button id="stay">Stay in Wenlow</button></div>`);
+  overlay(`<div class="who">Chapter One complete</div><div class="say"><b>Honour: ${S.score} of ${MAX_SCORE}</b><br>Chronicle pages found: <b>${S.pages.length} of 7</b><br>Title earned: <b>${rank}</b>${S.pages.length < 7 ? '<br><small>Some pages of the Chronicle are still hidden in Wenlow...</small>' : '<br><small>You found every page. You know who the Warden was.</small>'}</div><div class="opts">${voteButton()}<button id="share">📣 Share with a friend</button><button id="again">Play again</button><button id="stay">Stay in Wenlow</button></div>`);
   $('share').onclick = () => shareGame(true);
+  if ($('vote')) $('vote').onclick = votePart2;
   $('again').onclick = () => { closeOverlay(); localStorage.removeItem(SAVE_KEY); S = newState(); newGame(true); };
   $('stay').onclick = () => { closeOverlay(); narrate('King Aldren is awake, and the hall is full of light. You can keep exploring, and look for any Chronicle pages you missed.'); };
 }
@@ -662,8 +663,24 @@ function menu() {
 function help() {
   overlay(`<div class="who">How to play</div><div class="say">• <b>Tap the ground</b> to walk.<br>• <b>Tap people</b> to talk, <b>tap things</b> to pick them up or use them.<br>• <b>Press and hold</b> anything to just look at it.<br>• <b>Tap an item</b> in your pack, then tap something in the scene to use it there.<br>• 📖 <b>Journal</b>: your current leads and the Chronicle pages you've found.<br>• 🗺️ <b>Map</b>: travel quickly to places you've visited.<br>• <b>Fights</b>: watch the red arrows, guard HIGH or LOW, then STRIKE.<br><br>Your game saves itself automatically.</div><button class="cancel">Got it</button>`).querySelector('.cancel').onclick = closeOverlay;
 }
+// ---------- "I want Part 2" vote: one tap, no personal details, only a running total is kept ----------
+const VOTE_URL = 'https://script.google.com/macros/s/AKfycbydwkJC907NzN2lLlfJc_TbmKuEnkM1aOgBob1lkewuUHljjS08_96vEWlpqJgkuwnNsQ/exec';
+const VOTE_KEY = 'wenlow-part2-vote';
+function voteButton() {
+  return localStorage.getItem(VOTE_KEY) ? '<button id="vote" disabled>✅ You asked for Part 2. Thank you!</button>' : '<button id="vote" class="gold">⭐ Yes, I want Part 2!</button>';
+}
+function votePart2() {
+  const b = $('vote');
+  if (!b || b.disabled) return;
+  b.disabled = true; b.textContent = 'Sending...';
+  const h = location.hostname, src = /itch\.(zone|io)$/.test(h) ? 'itch' : /github\.io$/.test(h) ? 'gh' : 'other';
+  fetch(`${VOTE_URL}?v=yes&s=${src}`, { mode: 'no-cors', cache: 'no-store' })
+    .then(() => { localStorage.setItem(VOTE_KEY, new Date().toISOString().slice(0, 10)); b.textContent = '✅ Thank you! Your vote is in.'; SND.sfx('page'); })
+    .catch(() => { b.disabled = false; b.textContent = '⭐ Yes, I want Part 2!'; toast('No signal just now. Try again when you are online.'); });
+}
+
 function shareGame(won) {
-  const url = /itch\.(zone|io)$/.test(location.hostname) ? 'https://froghaul.itch.io/lantern-of-wenlow' : 'https://froghaul.github.io/lantern-of-wenlow/';
+  const url = /itch\.(zone|io)$/.test(location.hostname) ? 'https://wenlowgames.itch.io/lantern-of-wenlow' : 'https://froghaul.github.io/lantern-of-wenlow/';
   const text = won ? `I relit the Lantern of Dawn in The Lantern of Wenlow (honour ${S.score}, ${S.pages.length}/7 Chronicle pages). Free to play on your phone:` : 'The Lantern of Wenlow: a free old-school quest adventure you can play on your phone:';
   if (navigator.share) navigator.share({ title: 'The Lantern of Wenlow', text, url }).catch(() => { });
   else if (navigator.clipboard) navigator.clipboard.writeText(`${text} ${url}`).then(() => toast('Link copied. Paste it to a friend!'), () => toast(url));

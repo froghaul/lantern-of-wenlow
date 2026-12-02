@@ -85,6 +85,8 @@ button{font-family:inherit;cursor:pointer}
 .say{font-size:17px;line-height:1.5;margin-bottom:12px}
 .small{font-size:13px;opacity:.7;margin-top:10px}
 .opts{display:flex;flex-direction:column;gap:8px}
+.opts button.gold{border-color:var(--gold);background:#6a4a22;font-weight:bold}
+.opts button:disabled{opacity:.8;cursor:default}
 .opts button,.cancel{font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--edge);background:#3e2d1e;color:var(--ink);text-align:left}
 .cancel{margin-top:10px;width:100%;text-align:center;background:transparent}
 .leads .lead{padding:6px 0;border-bottom:1px solid #ffffff12;font-size:15px;line-height:1.4}
