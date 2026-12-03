@@ -667,7 +667,11 @@ function help() {
 const VOTE_URL = 'https://script.google.com/macros/s/AKfycbydwkJC907NzN2lLlfJc_TbmKuEnkM1aOgBob1lkewuUHljjS08_96vEWlpqJgkuwnNsQ/exec';
 const VOTE_KEY = 'wenlow-part2-vote';
 function voteButton() {
-  return localStorage.getItem(VOTE_KEY) ? '<button id="vote" disabled>✅ You asked for Part 2. Thank you!</button>' : '<button id="vote" class="gold">⭐ Yes, I want Part 2!</button>';
+  return localStorage.getItem(VOTE_KEY) ? '<button id="vote" disabled>✅ You asked for Part 2. Thank you!</button>' + followLink() : '<button id="vote" class="gold">⭐ Yes, I want Part 2!</button>';
+}
+// After voting: itch emails its followers when we release, so this is how voters hear about Part 2 (itch holds the details, not us).
+function followLink() {
+  return '<a class="follow" href="https://wenlowgames.itch.io" target="_blank" rel="noopener">🔔 Want to know when it\'s out? Follow Wenlow Games on itch.io</a>';
 }
 function votePart2() {
   const b = $('vote');
@@ -675,7 +679,7 @@ function votePart2() {
   b.disabled = true; b.textContent = 'Sending...';
   const h = location.hostname, src = /itch\.(zone|io)$/.test(h) ? 'itch' : /github\.io$/.test(h) ? 'gh' : 'other';
   fetch(`${VOTE_URL}?v=yes&s=${src}`, { mode: 'no-cors', cache: 'no-store' })
-    .then(() => { localStorage.setItem(VOTE_KEY, new Date().toISOString().slice(0, 10)); b.textContent = '✅ Thank you! Your vote is in.'; SND.sfx('page'); })
+    .then(() => { localStorage.setItem(VOTE_KEY, new Date().toISOString().slice(0, 10)); b.textContent = '✅ Thank you! Your vote is in.'; b.insertAdjacentHTML('afterend', followLink()); SND.sfx('page'); })
     .catch(() => { b.disabled = false; b.textContent = '⭐ Yes, I want Part 2!'; toast('No signal just now. Try again when you are online.'); });
 }
 

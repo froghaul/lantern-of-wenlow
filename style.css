@@ -86,6 +86,7 @@ button{font-family:inherit;cursor:pointer}
 .small{font-size:13px;opacity:.7;margin-top:10px}
 .opts{display:flex;flex-direction:column;gap:8px}
 .opts button.gold{border-color:var(--gold);background:#6a4a22;font-weight:bold}
+.opts a.follow{font-size:14px;color:var(--gold);text-align:center;padding:2px 4px 6px}
 .opts button:disabled{opacity:.8;cursor:default}
 .opts button,.cancel{font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--edge);background:#3e2d1e;color:var(--ink);text-align:left}
 .cancel{margin-top:10px;width:100%;text-align:center;background:transparent}
