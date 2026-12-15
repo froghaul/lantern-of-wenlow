@@ -525,6 +525,7 @@ async function ending() {
   overlay(`<div class="who">Chapter One complete</div><div class="say"><b>Honour: ${S.score} of ${MAX_SCORE}</b><br>Chronicle pages found: <b>${S.pages.length} of 7</b><br>Title earned: <b>${rank}</b>${S.pages.length < 7 ? '<br><small>Some pages of the Chronicle are still hidden in Wenlow...</small>' : '<br><small>You found every page. You know who the Warden was.</small>'}</div><div class="opts">${voteButton()}<button id="share">📣 Share with a friend</button><button id="again">Play again</button><button id="stay">Stay in Wenlow</button></div>`);
   $('share').onclick = () => shareGame(true);
   if ($('vote')) $('vote').onclick = votePart2;
+  wireEmail();
   $('again').onclick = () => { closeOverlay(); localStorage.removeItem(SAVE_KEY); S = newState(); newGame(true); };
   $('stay').onclick = () => { closeOverlay(); narrate('King Aldren is awake, and the hall is full of light. You can keep exploring, and look for any Chronicle pages you missed.'); };
 }
@@ -667,11 +668,33 @@ function help() {
 const VOTE_URL = 'https://script.google.com/macros/s/AKfycbydwkJC907NzN2lLlfJc_TbmKuEnkM1aOgBob1lkewuUHljjS08_96vEWlpqJgkuwnNsQ/exec';
 const VOTE_KEY = 'wenlow-part2-vote';
 function voteButton() {
-  return localStorage.getItem(VOTE_KEY) ? '<button id="vote" disabled>✅ You asked for Part 2. Thank you!</button>' + followLink() : '<button id="vote" class="gold">⭐ Yes, I want Part 2!</button>';
+  return localStorage.getItem(VOTE_KEY) ? '<button id="vote" disabled>✅ You asked for Part 2. Thank you!</button>' + followLink() + emailBox() : '<button id="vote" class="gold">⭐ Yes, I want Part 2!</button>';
 }
 // After voting: itch emails its followers when we release, so this is how voters hear about Part 2 (itch holds the details, not us).
 function followLink() {
   return '<a class="follow" href="https://wenlowgames.itch.io" target="_blank" rel="noopener">🔔 Want to know when it\'s out? Follow Wenlow Games on itch.io</a>';
+}
+// Optional email sign-up (16 Dec 2026): for players with no itch account. The address is kept only in our
+// private list (the same Apps Script as the votes) and used once, to say Chapter Two is out.
+const EMAIL_KEY = 'wenlow-part2-email';
+function emailBox() {
+  if (localStorage.getItem(EMAIL_KEY)) return '<div class="mail done">📧 We\'ll email you when Chapter Two is out.</div>';
+  return '<form class="mail" id="mailForm" novalidate><label for="mailIn">📧 Or get one email when Chapter Two is out:</label>'
+    + '<div class="mailrow"><input id="mailIn" type="email" inputmode="email" autocomplete="email" maxlength="200" placeholder="your@email.com"><button type="submit" id="mailGo">Tell me</button></div>'
+    + '<small>One email, only about Chapter Two. Never shared or sold. Reply STOP any time to be removed.</small></form>';
+}
+function wireEmail() {
+  const f = $('mailForm'); if (!f) return;
+  f.onsubmit = (e) => {
+    e.preventDefault();
+    const inp = $('mailIn'), go = $('mailGo'), email = inp.value.trim();
+    if (!/^[^\s@<>"',;]+@[^\s@]+\.[A-Za-z]{2,}$/.test(email)) { toast('That email doesn\'t look quite right.'); inp.focus(); return; }
+    go.disabled = true; go.textContent = 'Sending...';
+    const h = location.hostname, src = /itch\.(zone|io)$/.test(h) ? 'itch' : /github\.io$/.test(h) ? 'gh' : 'other';
+    fetch(VOTE_URL, { method: 'POST', mode: 'no-cors', cache: 'no-store', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ email, s: src }) })
+      .then(() => { localStorage.setItem(EMAIL_KEY, new Date().toISOString().slice(0, 10)); f.outerHTML = '<div class="mail done">✅ Thanks! We\'ll email you when Chapter Two is out.</div>'; SND.sfx('page'); })
+      .catch(() => { go.disabled = false; go.textContent = 'Tell me'; toast('No signal just now. Try again when you are online.'); });
+  };
 }
 function votePart2() {
   const b = $('vote');
@@ -679,7 +702,7 @@ function votePart2() {
   b.disabled = true; b.textContent = 'Sending...';
   const h = location.hostname, src = /itch\.(zone|io)$/.test(h) ? 'itch' : /github\.io$/.test(h) ? 'gh' : 'other';
   fetch(`${VOTE_URL}?v=yes&s=${src}`, { mode: 'no-cors', cache: 'no-store' })
-    .then(() => { localStorage.setItem(VOTE_KEY, new Date().toISOString().slice(0, 10)); b.textContent = '✅ Thank you! Your vote is in.'; b.insertAdjacentHTML('afterend', followLink()); SND.sfx('page'); })
+    .then(() => { localStorage.setItem(VOTE_KEY, new Date().toISOString().slice(0, 10)); b.textContent = '✅ Thank you! Your vote is in.'; b.insertAdjacentHTML('afterend', followLink() + emailBox()); wireEmail(); SND.sfx('page'); })
     .catch(() => { b.disabled = false; b.textContent = '⭐ Yes, I want Part 2!'; toast('No signal just now. Try again when you are online.'); });
 }
 

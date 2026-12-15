@@ -87,6 +87,12 @@ button{font-family:inherit;cursor:pointer}
 .opts{display:flex;flex-direction:column;gap:8px}
 .opts button.gold{border-color:var(--gold);background:#6a4a22;font-weight:bold}
 .opts a.follow{font-size:14px;color:var(--gold);text-align:center;padding:2px 4px 6px}
+.opts .mail{display:flex;flex-direction:column;gap:6px;font-size:14px;padding:4px 2px 8px}
+.opts .mail.done{color:var(--gold);text-align:center}
+.opts .mail .mailrow{display:flex;gap:6px}
+.opts .mail input{flex:1;min-width:0;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--edge);background:#2a1e14;color:var(--ink)}
+.opts .mail .mailrow button{flex:none;text-align:center;padding:10px 14px}
+.opts .mail small{opacity:.75;font-size:12px}
 .opts button:disabled{opacity:.8;cursor:default}
 .opts button,.cancel{font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--edge);background:#3e2d1e;color:var(--ink);text-align:left}
 .cancel{margin-top:10px;width:100%;text-align:center;background:transparent}
