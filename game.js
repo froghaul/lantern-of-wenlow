@@ -50,7 +50,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, FAST ? Math.min(ms, 5) : ms
 const has = (i) => S.inv.includes(i);
 const lose = (i) => { S.inv = S.inv.filter(x => x !== i); if (S.sel === i) S.sel = null; refresh(); };
 function newState() { return { scene: 'hall', inv: [], coins: 0, score: 0, f: {}, scored: {}, sel: null, pages: [], visited: [] }; }
-function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } trackProgress(); }
 function load() { try { const j = localStorage.getItem(SAVE_KEY); if (j) return JSON.parse(j); } catch (e) { } return null; }
 function award(key, pts) { if (S.scored[key]) return; S.scored[key] = pts; S.score += pts; }
 const MAX_SCORE = 146;
@@ -662,7 +662,7 @@ function menu() {
   $('m-about').onclick = () => { closeOverlay(); tell('<b>The Lantern of Wenlow</b>, Chapter One of <i>The Wenlow Chronicles</i>. An original adventure in the spirit of old-school quest games. Story, characters, art and music were all made new for this game. Your progress saves automatically on this device.'); };
 }
 function help() {
-  overlay(`<div class="who">How to play</div><div class="say">• <b>Tap the ground</b> to walk.<br>• <b>Tap people</b> to talk, <b>tap things</b> to pick them up or use them.<br>• <b>Press and hold</b> anything to just look at it.<br>• <b>Tap an item</b> in your pack, then tap something in the scene to use it there.<br>• 📖 <b>Journal</b>: your current leads and the Chronicle pages you've found.<br>• 🗺️ <b>Map</b>: travel quickly to places you've visited.<br>• <b>Fights</b>: watch the red arrows, guard HIGH or LOW, then STRIKE.<br><br>Your game saves itself automatically.</div><button class="cancel">Got it</button>`).querySelector('.cancel').onclick = closeOverlay;
+  overlay(`<div class="who">How to play</div><div class="say">• <b>Tap the ground</b> to walk.<br>• <b>Tap people</b> to talk, <b>tap things</b> to pick them up or use them.<br>• <b>Press and hold</b> anything to just look at it.<br>• <b>Tap an item</b> in your pack, then tap something in the scene to use it there.<br>• 📖 <b>Journal</b>: your current leads and the Chronicle pages you've found.<br>• 🗺️ <b>Map</b>: travel quickly to places you've visited.<br>• <b>Fights</b>: watch the red arrows, guard HIGH or LOW, then STRIKE.<br><br>Your game saves itself automatically. We count how many players reach each part of the story, with no names or personal details.</div><button class="cancel">Got it</button>`).querySelector('.cancel').onclick = closeOverlay;
 }
 // ---------- "I want Part 2" vote: one tap, no personal details, only a running total is kept ----------
 const VOTE_URL = 'https://script.google.com/macros/s/AKfycbydwkJC907NzN2lLlfJc_TbmKuEnkM1aOgBob1lkewuUHljjS08_96vEWlpqJgkuwnNsQ/exec';
@@ -695,6 +695,32 @@ function wireEmail() {
       .then(() => { localStorage.setItem(EMAIL_KEY, new Date().toISOString().slice(0, 10)); f.outerHTML = '<div class="mail done">✅ Thanks! We\'ll email you when Chapter Two is out.</div>'; SND.sfx('page'); })
       .catch(() => { go.disabled = false; go.textContent = 'Tell me'; toast('No signal just now. Try again when you are online.'); });
   };
+}
+// ---------- anonymous progress count: how many players reach each step (no names, no ids, only running totals) ----------
+// Each step is counted once per device. Players who already had a save when this was added are counted apart ("old").
+const STEPS_KEY = 'wenlow-steps';
+let steps = null, stepsBusy = false;
+function trackSrc() { // only the two live copies count; tests, previews and local copies send nothing
+  if (FAST) return '';
+  const h = location.hostname;
+  return /itch\.(zone|io)$/.test(h) ? 'itch' : h === 'froghaul.github.io' ? 'gh' : '';
+}
+function stepsReached() {
+  const items = ['oil', 'wick', 'flint'].filter(k => k in S.scored).length;
+  return [['quest', S.f.quest], ['out', S.visited.includes('crossroads')], ['item1', items > 0], ['item2', items > 1], ['item3', items > 2],
+    ['tower', S.visited.includes('tower')], ['warden', S.f.warden], ['end', S.f.lit && S.f.ending]].filter(x => x[1]).map(x => x[0]);
+}
+function trackProgress(started) {
+  const src = trackSrc();
+  if (!src || stepsBusy) return;
+  if (!steps) { try { steps = JSON.parse(localStorage.getItem(STEPS_KEY)); } catch (e) { } }
+  if (!steps || !Array.isArray(steps.sent)) steps = { g: started ? 'new' : 'old', sent: [] };
+  const due = (steps.g === 'new' ? ['start'] : []).concat(stepsReached()).filter(k => !steps.sent.includes(k));
+  if (!due.length) return;
+  stepsBusy = true;
+  fetch(`${VOTE_URL}?p=${due.join(',')}&g=${steps.g}&s=${src}`, { mode: 'no-cors', cache: 'no-store', keepalive: true })
+    .then(() => { steps.sent.push(...due); try { localStorage.setItem(STEPS_KEY, JSON.stringify(steps)); } catch (e) { } stepsBusy = false; trackProgress(); })
+    .catch(() => { stepsBusy = false; }); // offline: it goes with the next step instead
 }
 function votePart2() {
   const b = $('vote');
@@ -769,7 +795,7 @@ async function immersive() {
   try { if (touch && screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (e) { }
 }
 async function newGame(skipTitle) {
-  S = newState(); $('scene').innerHTML = ''; $('sceneBg').innerHTML = '';
+  S = newState(); trackProgress(true); $('scene').innerHTML = ''; $('sceneBg').innerHTML = '';
   await prologue();
   S.scene = 'hall'; S.visited = ['hall']; render(); music();
   $('fade').classList.remove('on');
@@ -873,6 +899,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (S.f.ending && !S.f.lit) S.f.ending = 0;
     render(); music(); $('fade').classList.remove('on'); narrate(val(SCENES[S.scene].enter) || '');
     if (!S.visited.includes(S.scene)) S.visited.push(S.scene);
+    trackProgress();
   } else { localStorage.removeItem(SAVE_KEY); await newGame(true); }
   if (matchMedia('(orientation: portrait)').matches && matchMedia('(pointer:coarse)').matches) setTimeout(() => toast('📱 Tip: turn your phone sideways for the full picture.', 4000), 1500);
 });

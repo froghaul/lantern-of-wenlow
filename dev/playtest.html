@@ -19,6 +19,10 @@ window.addEventListener('unhandledrejection', e => log('REJECT ' + (e.reason && 
 <script src="../art.js"></script><script src="../knight.js"></script><script src="../audio.js"></script><script src="../game.js"></script>
 <script>
 const T = ms => new Promise(r => setTimeout(r, ms));
+// progress counter: pretend to be the live site, catch what would be sent, and fail the 2nd call as if offline
+const sentSteps = []; let calls = 0;
+trackSrc = () => 'itch';
+window.fetch = async (u) => { if (++calls === 2) throw new Error('offline'); sentSteps.push(new URL(u).searchParams); return {}; };
 const Qa = [];
 async function settle() {
   let idle = 0, guard = 0;
@@ -110,6 +114,12 @@ function expect(cond, msg) { if (!cond) throw new Error('EXPECT FAILED: ' + msg 
   expect(S.score === MAX_SCORE, `full score ${S.score}/${MAX_SCORE}`);
   expect(S.pages.length === 7, 'all 7 Chronicle pages');
   log('JOURNAL leads at end: ' + leads().map(l => l[0].replace(/<[^>]+>/g, '')).join(' / '));
+  const order = sentSteps.flatMap(q => q.get('p').split(','));
+  expect(order.join() === 'start,quest,out,item1,item2,item3,tower,warden,end', 'progress steps sent once each, in order: ' + order.join());
+  expect(calls > sentSteps.length && sentSteps.every(q => q.get('g') === 'new' && q.get('s') === 'itch'), 'failed send was retried; all marked new/itch');
+  const n = sentSteps.length; steps = null; save(); await T(50); expect(sentSteps.length === n, 'nothing is sent twice after reopening');
+  steps = null; localStorage.removeItem(STEPS_KEY); trackProgress(); await T(50);
+  expect(sentSteps.length === n + 1 && sentSteps[n].get('g') === 'old' && !sentSteps[n].get('p').includes('start'), 'an existing save is counted as old');
   log('PASS');
 } catch (e) { log('ERROR ' + e.message); log('  last text: ' + text()); }
 document.getElementById('log').style.display = 'block'; document.title = 'DONE'; })();
